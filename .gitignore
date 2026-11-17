@@ -1,0 +1,15 @@
+__pycache__/
+*.pyc
+.venv/
+.ipynb_checkpoints/
+.DS_Store
+
+# Données volumineuses
+data/raw/
+data/processed/*/
+*.npy
+*.pkl
+*.joblib
+
+# On garde la liste train/test
+!data/processed/split.csv
