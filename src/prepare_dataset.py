@@ -47,6 +47,20 @@ def list_images(raw_dir, max_per_class=None, seed=42):
     return pd.DataFrame(rows)
 
 
+def list_images_official(raw_dir, max_per_class=None, seed=42):
+    """Découpage officiel (Fruits-360) : raw_dir/Training/<classe> et raw_dir/Test/<classe>."""
+    parts = []
+    for folder, split in (("Training", "train"), ("Test", "test")):
+        d = Path(raw_dir) / folder
+        if not d.is_dir():
+            raise SystemExit(f"Dossier introuvable : {d} (attendu avec --official-split)")
+        part = list_images(d, max_per_class, seed)
+        part["split"] = split
+        parts.append(part)
+    df = pd.concat(parts, ignore_index=True).sort_values(["class", "split", "src"], ignore_index=True)
+    return df
+
+
 def add_names(df):
     """Nom de fichier de sortie unique et stable : <classe>/<classe>_<index>.png"""
     df = df.copy()
@@ -88,9 +102,13 @@ def step_preprocess(df, out_dir):
 def step_split(df, out_dir, test_size, seed):
     classes = sorted(df["class"].unique())
     label_id = {c: i for i, c in enumerate(classes)}
-    train_idx, test_idx = train_test_split(
-        df.index, test_size=test_size, random_state=seed, stratify=df["class"]
-    )
+    if "split" in df.columns:  # découpage officiel fourni
+        train_idx = df.index[df["split"] == "train"]
+        test_idx = df.index[df["split"] == "test"]
+    else:
+        train_idx, test_idx = train_test_split(
+            df.index, test_size=test_size, random_state=seed, stratify=df["class"]
+        )
     out = df[["path", "class"]].rename(columns={"class": "label"}).copy()
     out["label_id"] = df["class"].map(label_id)
     out["split"] = "train"
@@ -132,6 +150,8 @@ def main():
     p.add_argument("--test-size", type=float, default=0.2)
     p.add_argument("--seed", type=int, default=42)
     p.add_argument("--max-per-class", type=int, default=None)
+    p.add_argument("--official-split", action="store_true",
+                   help="utiliser raw/Training et raw/Test (découpage officiel) au lieu d'un split aléatoire")
     p.add_argument("--steps", default=",".join(ALL_STEPS))
     a = p.parse_args()
 
@@ -143,7 +163,8 @@ def main():
     out_dir, results_dir = Path(a.out), Path(a.results)
     results_dir.mkdir(parents=True, exist_ok=True)
 
-    df = add_names(list_images(a.raw, a.max_per_class, a.seed))
+    lister = list_images_official if a.official_split else list_images
+    df = add_names(lister(a.raw, a.max_per_class, a.seed))
     if "count" in steps:
         step_count(df, results_dir)
     if "preprocess" in steps:
