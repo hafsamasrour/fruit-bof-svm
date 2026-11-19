@@ -23,9 +23,22 @@ train = df[df.split == "train"]
 img = cv2.imread(f"data/processed/100x100/{train.iloc[0].path}", cv2.IMREAD_GRAYSCALE)
 ```
 
-## Module 2 -> Module 3 (descripteurs SIFT) - à compléter par la Personne 2
+## Module 2 -> Module 3 (descripteurs SIFT)
 
-- Proposition : un fichier `results/sift_<taille>.pkl` contenant un dict `{path: ndarray (n_points, 128)}`.
+- Fichiers : `results/sift_100x100.pkl` et `results/sift_200x200.pkl` (non versionnés : `.pkl` est dans `.gitignore`, à régénérer avec `python src/sift_extraction.py` ou à partager par Drive).
+- Contenu : un `dict` `{path: ndarray float32 de forme (n_points, 128)}`, avec `path` = colonne `path` de `split.csv` (ex. `Banana/Banana_00012.png`). Toutes les images de `split.csv` (train et test) sont présentes.
+- Une image sans aucun point détecté a un tableau de forme `(0, 128)` (la clé existe toujours). Le Module 3 doit tolérer ces tableaux vides ; le Module 4 donnera un histogramme nul à ces images.
+- Chargement type (Module 3 : descripteurs d'entraînement uniquement) :
+
+```python
+import pickle, numpy as np, pandas as pd
+desc = pickle.load(open("results/sift_100x100.pkl", "rb"))
+df = pd.read_csv("data/processed/split.csv")
+train_paths = df[df.split == "train"].path
+X = np.vstack([desc[p] for p in train_paths if len(desc[p])])
+```
+
+- Statistiques par image : `results/sift_stats_<taille>.csv` (colonnes `path`, `label`, `split`, `n_keypoints`, `time_s`).
 
 ## Module 3 -> Module 4 (K-Means) - à compléter par la Personne 3
 

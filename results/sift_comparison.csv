@@ -1,0 +1,3 @@
+taille,images,points_moyens,points_mediane,points_ecart_type,points_min,points_max,images_sans_point,pct_sans_point,descripteurs_total,temps_total_s,temps_ms_par_image
+100x100,7725,63.1,34.0,56.9,4,247,0,0.0,487454,27.14,3.513
+200x200,7725,98.6,47.0,96.4,6,406,0,0.0,761773,85.0,11.003
