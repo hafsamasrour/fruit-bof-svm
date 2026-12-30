@@ -17,7 +17,7 @@ fruit-bof-svm/
 │   ├── sift_extraction.py   # Module 2 (Personne 2)
 │   ├── visual_vocabulary.py # Module 3 (Personne 3)
 │   ├── bof_histograms.py    # Module 4 (Personne 4)
-│   └── svm_evaluation.py    # Module 5 (Personne 5)
+│   ├── module5_svm.py       # Module 5 (Personne 5)
 ├── results/              # figures, tableaux, modèles
 ├── report/               # sections du rapport
 ├── docs/FORMATS.md       # formats de fichiers échangés entre modules
@@ -91,3 +91,48 @@ Options : `--steps extract,visualize,compare`, `--max-keypoints N` (limiter les 
 | Vocabulaire visuel (K-Means) | Personne 3 |
 | Histogrammes Bag-of-Features | Personne 4 |
 | SVM et évaluation | Personne 5 |
+
+## Module 3 : vocabulaire visuel (K-Means)
+
+Prérequis : `results/sift_100x100.pkl` et `results/sift_200x200.pkl` (Module 2).
+
+```bash
+python -m experiments.compare_kmeans
+```
+
+Entraîne K-Means avec K = 50, 100 et 200 sur les descripteurs du train (100x100 et 200x200) : `models/vocabulary_<taille>_k<K>.joblib` et `results/kmeans_comparison.csv` (inertie, itérations, temps). Durée : environ 2 heures.
+
+## Module 4 : histogrammes Bag-of-Features
+
+Prérequis : Modules 2 et 3.
+
+```bash
+python -m src.bof_histograms
+python -m src.mean_histograms
+```
+
+- `bof_histograms.py` : histogramme normalisé (somme = 1) de chaque image, pour les 6 combinaisons taille x K : `results/hist_k<K>_<taille>.npz` (clés `X_train`, `y_train`, `X_test`, `y_test`).
+- `mean_histograms.py` : histogramme moyen de chaque classe (`results/hist_mean_k<K>_<taille>.png`) et similarité entre classes (`results/hist_class_similarity.csv`).
+
+## Module 5 : SVM et évaluation
+
+Prérequis : Module 4. À lancer depuis la racine du dépôt.
+
+```bash
+python src/module5_svm.py
+```
+
+Choisit le noyau et C par validation croisée (GridSearchCV, cv = 5, train seulement), puis évalue une seule fois sur le test : `results/svm_comparaison.csv`, `results/svm_meilleurs_params.txt` (rapport de classification) et `results/svm_matrice_confusion.png`.
+
+Meilleure configuration : K = 200, images 200x200, noyau RBF, C = 10 (accuracy test : 0,9561).
+
+## Interface de démonstration (simulation)
+
+Charge une image de fruit et affiche la classe prédite (SIFT, vocabulaire K-Means, histogramme, SVM).
+
+```bash
+python -m src.train_final_svm     # entraîne et sauvegarde models/svm_final.joblib (RBF, C = 10)
+streamlit run app.py              # ouvre http://localhost:8501
+```
+
+Prérequis : `models/vocabulary_200x200_k200.joblib` (Module 3) et `results/hist_k200_200x200.npz` (Module 4).
